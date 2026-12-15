@@ -318,3 +318,36 @@ input[type=range] { height: 44px; padding: 0; background: none; accent-color: va
 .qr svg { width: 100%; height: 100% }
 .qr-text p { margin: 0 0 8px; font-size: 14px }
 @media (max-width: 420px) { .sync-qr { grid-template-columns: minmax(0, 1fr) } .qr { margin: 0 auto } }
+
+/* ===== 버킷리스트 / 일기 탭 ===== */
+.modes { display: flex; padding: 4px; margin: -6px 0 22px; border-radius: 12px; background: var(--field) }
+.modes button { flex: 1; height: 42px; border: 0; border-radius: 9px; background: none; font-size: 15px; font-weight: 600; color: var(--muted) }
+.modes [aria-selected=true] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .14) }
+.app[data-mode=diary] [data-for=bucket], .app[data-mode=bucket] [data-for=diary] { display: none !important }
+
+/* ===== 일기 ===== */
+.d-editor { display: grid; gap: 10px }
+.d-meta { display: flex; flex-wrap: wrap; gap: 8px }
+.d-meta .wh { height: 38px }
+.d-meta select { height: 38px; max-width: 100%; padding: 0 10px; border-radius: 8px; font-size: 14px; color: var(--ink) }
+#d-link { flex: 1 1 170px; min-width: 0 }
+#d-title { height: 50px; font-size: 18px; font-weight: 700 }
+#d-body { display: block; width: 100%; min-height: 220px; padding: 12px 14px; border: 1px solid transparent; border-radius: 10px; background: var(--field); color: var(--ink); font: 16px/1.8 var(--ui); resize: vertical; overflow: hidden }
+#d-body::placeholder { color: var(--muted) }
+#d-body:focus { outline: none; border-color: var(--ink); background: var(--panel) }
+.d-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.d-saved { margin-right: auto; font-size: 13.5px; color: var(--muted) }
+#d-list-wrap { margin-top: 26px }
+.d-list-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px }
+.d-list-hd h3 { margin: 0; font-size: 15px }
+.d-list-hd h3 span { margin-left: 4px; font-weight: 400; color: var(--muted) }
+#d-search { width: 150px; height: 38px; border-radius: 9px }
+.d-list { list-style: none; margin: 0 0 12px; padding: 0 }
+.d-month { padding: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--muted) }
+.d-list button { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 1px 10px; width: 100%; padding: 10px 10px 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left }
+.d-list button:hover { background: var(--field) }
+.d-list button[aria-current=true] { border-radius: 10px; border-bottom-color: transparent; background: var(--field); box-shadow: inset 3px 0 0 var(--acc) }
+.d-list .dd { grid-row: span 2; padding: 2px 0 0 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums }
+.d-list .dt { overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
+.d-list .dx { overflow: hidden; font-size: 13.5px; color: var(--muted); text-overflow: ellipsis; white-space: nowrap }
+.d-none { padding: 16px 4px; font-size: 14px; color: var(--muted) }

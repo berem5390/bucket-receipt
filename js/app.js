@@ -199,6 +199,7 @@
   /* ---------- 그리기 ---------- */
   const receipt = $('#receipt');
   function drawReceipt() {
+    if (mode === 'diary' && window.Diary) { window.Diary.renderReceipt(receipt, state); return; }
     const gs = groups().filter(g => g.items.length).map(g => ({ name: g.id ? catName(g.id) : '', items: g.items }));
     window.Receipts.render(receipt, state, gs, photo.src ? shown.url : '');
   }
@@ -535,6 +536,7 @@
         editCatName(c.id);
       } },
       { sep: true },
+      { label: '이 버킷으로 일기 쓰기', run: () => { setMode('diary'); window.Diary?.create({ link: item.id }); } },
       { label: '이 항목 지우기', danger: true, run: () => removeItem(item) },
     ]);
   }
@@ -941,7 +943,7 @@
   const today8 = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
   $('#export').addEventListener('click', async () => {
     flush();
-    const data = { app: 'bucket-receipt', v: 2, exportedAt: new Date().toISOString(), state, photo };
+    const data = { app: 'bucket-receipt', v: 2, exportedAt: new Date().toISOString(), state, photo, diary: window.Diary ? window.Diary.get() : undefined };
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
     try {
       await saver(blob, `버킷리스트-백업-${today8()}.json`);
@@ -958,8 +960,9 @@
     let data;
     try { data = JSON.parse(await f.text()); } catch { data = null; }
     if (!data || data.app !== 'bucket-receipt' || !data.state) { toast('버킷리스트 영수증 백업 파일이 아니에요'); return; }
-    const before = { state, photo };
-    const apply = (st, ph) => {
+    const before = { state, photo, diary: window.Diary ? window.Diary.get() : null };
+    const apply = (st, ph, di) => {
+      if (window.Diary && di) window.Diary.replace(di, true);
       state = normalize(st);
       state.updatedAt = Date.now();
       photo = { src: okSrc(ph && ph.src) ? ph.src : '', updatedAt: Date.now() };
@@ -970,8 +973,9 @@
       listeners.forEach(fn => { try { fn(state); } catch {} });
       photoListeners.forEach(fn => { try { fn(photo); } catch {} });
     };
-    apply(data.state, data.photo);
-    toast(`백업을 불러왔어요 (항목 ${state.items.length}개)`, { label: '되돌리기', run: () => apply(before.state, before.photo) });
+    apply(data.state, data.photo, data.diary);
+    const n = data.diary && Array.isArray(data.diary.entries) ? data.diary.entries.filter(e => !e.deleted).length : 0;
+    toast(`백업을 불러왔어요 (항목 ${state.items.length}개${n ? `, 일기 ${n}편` : ''})`, { label: '되돌리기', run: () => apply(before.state, before.photo, before.diary) });
   });
 
   /* ---------- 이미지 저장, 인쇄 ---------- */
@@ -1012,7 +1016,7 @@
       });
       const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
       const d = new Date();
-      const name = `버킷리스트-영수증-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.png`;
+      const name = `${mode === 'diary' ? '일기' : '버킷리스트'}-영수증-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.png`;
       await saver(blob, name);
       toast('이미지를 저장했어요');
     } catch (e) {
@@ -1029,6 +1033,25 @@
 
   /* ---------- 휴대폰 화면 전환 ---------- */
   const app = $('#app');
+  // 버킷리스트 / 일기 화면
+  const MODE_KEY = KEY + ':mode';
+  let mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'diary' ? 'diary' : 'bucket'; } catch { return 'bucket'; } })();
+  function setMode(m) {
+    mode = m === 'diary' ? 'diary' : 'bucket';
+    try { localStorage.setItem(MODE_KEY, mode); } catch { /* 무시 */ }
+    app.dataset.mode = mode;
+    for (const b of document.querySelectorAll('.modes [data-mode]')) b.setAttribute('aria-selected', b.dataset.mode === mode);
+    const editTab = document.querySelector('.mtabs [data-view=edit]');
+    if (editTab) editTab.textContent = mode === 'diary' ? '일기 쓰기' : '목록 편집';
+    closeMenu(false);
+    window.When.close(false);
+    if (mode === 'diary' && window.Diary) window.Diary.show(); else drawReceipt();
+  }
+  document.querySelector('.modes').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]');
+    if (b && b.dataset.mode !== mode) setMode(b.dataset.mode);
+  });
+
   function setView(v) {
     app.dataset.view = v;
     for (const b of document.querySelectorAll('.mtabs button')) b.setAttribute('aria-pressed', b.dataset.view === v);
@@ -1039,6 +1062,8 @@
     if (b) setView(b.dataset.view);
   });
   setView('receipt');
+  app.dataset.mode = mode;
+  setMode(mode);
 
   // 1분마다 발행 시각을 새로 찍어요
   setInterval(drawReceipt, 60000);
@@ -1060,6 +1085,10 @@
     },
     onPhotoChange(fn) { photoListeners.add(fn); },
     useSaver(fn) { saver = fn; },
+    saveFile: (blob, name) => saver(blob, name),
+    drawReceipt: () => drawReceipt(),
+    getMode: () => mode,
+    setMode: m => setMode(m),
     setStatus(text) { $('#saved').textContent = text; },
     toast: (text, action) => toast(text, action),
     isEditing: () => !!document.activeElement?.closest('.editor input'),

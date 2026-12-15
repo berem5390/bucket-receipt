@@ -145,3 +145,28 @@
 .t-photo .bye { margin-top: 20px; text-align: center; font-family: "Gowun Dodum", sans-serif; font-size: 13px }
 .t-photo .cat { margin: 12px 0 0; font-family: "Gowun Dodum", sans-serif; font-size: 12.5px }
 .t-photo .cat > i { background: #1b1b1b }
+
+/* ===== 일기 영수증 (모든 디자인 공통 + 디자인별 조정) ===== */
+.rcpt.diary .dbody { margin: 14px 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: keep-all; line-height: 1.8 }
+.rcpt.diary .dph { color: #9a9a9e }
+.rcpt.diary .dlink { display: flex; align-items: baseline; gap: 10px }
+.rcpt.diary .dl-lbl { flex: none; font-weight: 700 }
+.rcpt.diary .dl-it { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.rcpt.diary .dl-w { flex: none; white-space: nowrap }
+.rcpt.diary .dlink .ck, .rcpt.diary .dlink .box { margin-right: 5px }
+.rcpt .box { display: inline-block; width: .82em; height: .82em; border: 1.3px solid currentColor; vertical-align: -.06em }
+.t-classic.diary .code { margin-top: 14px }
+.t-cafe.diary .dbody { margin: 0; font-size: 14px; color: #26262a }
+.t-cafe.diary .st { margin-top: 2px }
+.t-color.diary .dbody { margin: 0; font-size: 13px }
+.t-color.diary .dl-lbl { color: var(--acc) }
+.t-table.diary .tb.kv { grid-template-columns: 64px minmax(0, 1fr); margin-top: 2px }
+.t-table.diary .tb.kv .tr > span + span { justify-content: flex-start; padding: 6px 10px; white-space: normal; font-size: 13px }
+.t-table.diary .tb.kv .tr > span:first-child { justify-content: center; font-weight: 700; font-size: 12.5px }
+.t-table.diary .tb.kv .tr.total > span:first-child { grid-column: auto }
+.t-table.diary .tb.kv .tr.total > span:last-child { border-left: 1px solid #111; font-size: 15px }
+.t-table.diary .tb.kv .pill { margin-left: 6px }
+.t-table.diary .dbody { margin: 18px 0 4px; font-size: 13.5px }
+.t-photo.diary .dbody { margin: 28px 0 22px; font-family: "Gowun Dodum", sans-serif; font-size: 14px; line-height: 1.95 }
+.t-photo.diary .lead { margin-top: 12px }
+.t-table.diary .tb.kv .tr.total > span:nth-child(2) { display: flex }

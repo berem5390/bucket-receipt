@@ -60,13 +60,16 @@
     return el;
   }
 
-  function open(anchor, value, onPick) {
+  // opts.modes: 고를 수 있는 방식 (기본 전부), opts.free: 직접 적기·비우기 보이기 (기본 true)
+  function open(anchor, value, onPick, opts = {}) {
     ensure();
     if (ctx && ctx.anchor === anchor) { close(); return; }
     close(false);
     const p = parse(value);
     const today = new Date();
-    ctx = { anchor, value: String(value || ''), onPick, mode: p ? p.t : lastMode, view: p ? p.date : today, sel: p };
+    const modes = opts.modes || MODES.map(([k]) => k);
+    const start = p && modes.includes(p.t) ? p.t : modes.includes(lastMode) ? lastMode : modes[0];
+    ctx = { anchor, value: String(value || ''), onPick, mode: start, view: p ? p.date : today, sel: p, modes, free: opts.free !== false };
     anchor.setAttribute('aria-expanded', 'true');
     draw();
     el.hidden = false;
@@ -95,7 +98,7 @@
 
   function pick(v) {
     const fn = ctx.onPick;
-    lastMode = ctx.mode;
+    if (ctx.modes.length > 1) lastMode = ctx.mode;
     close();
     fn(v);
   }
@@ -154,10 +157,10 @@
     }
     const free = ctx.value && !parse(ctx.value) ? ctx.value : '';
     el.innerHTML = `
-      <div class="tabs" role="tablist">${MODES.map(([k, l]) => `<button type="button" role="tab" data-mode="${k}" aria-selected="${k === mode}">${l}</button>`).join('')}</div>
+      ${ctx.modes.length > 1 ? `<div class="tabs" role="tablist">${MODES.filter(([k]) => ctx.modes.includes(k)).map(([k, l]) => `<button type="button" role="tab" data-mode="${k}" aria-selected="${k === mode}">${l}</button>`).join('')}</div>` : ''}
       <div class="hd"><button type="button" class="nav" data-nav="-1" aria-label="이전">‹</button><b>${title}</b><button type="button" class="nav" data-nav="1" aria-label="다음">›</button></div>
       <div class="grid ${cls}">${grid}</div>
-      <div class="ft">
+      <div class="ft"${ctx.free ? '' : ' hidden'}>
         <input class="free" value="${free.replace(/"/g, '&quot;').replace(/</g, '&lt;')}" placeholder="직접 적기 (예: 마흔 전에)" maxlength="16" aria-label="직접 적기">
         <button type="button" class="clear">비우기</button>
       </div>`;

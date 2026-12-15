@@ -1,6 +1,7 @@
 // GitHub 동기화: 목록을 내 GitHub 비공개 Gist 에 저장해서 컴퓨터·휴대폰이 같은 목록을 써요.
 // - 열쇠(토큰)는 이 브라우저에만 저장돼요. Gist 권한만 있는 열쇠를 쓰세요.
-// - 목록과 사진은 Gist 안의 파일 두 개로 따로 저장해요 (목록만 바뀌면 사진은 다시 안 올려요).
+// - 목록·사진·일기는 Gist 안의 파일 세 개로 따로 저장해요 (바뀐 것만 다시 올려요).
+// - 일기는 한 편씩 합쳐서, 휴대폰과 컴퓨터에서 각각 쓴 일기가 모두 남아요.
 // - 다른 기기에서 바꾼 내용은 이 창으로 돌아올 때와 1분마다 가져와요. 더 나중에 고친 쪽이 이겨요.
 (() => {
   const app = window.BucketApp;
@@ -12,6 +13,8 @@
   const DESC = '버킷리스트 영수증 동기화 (bucket-receipt)';
   const F_STATE = 'bucket-receipt.json';
   const F_PHOTO = 'bucket-receipt-photo.json';
+  const F_DIARY = 'bucket-receipt-diary.json';
+  const D = () => window.Diary;
   const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
   const POLL_MS = 60000;
 
@@ -29,6 +32,7 @@
   let busy = false;         // 올리는 중
   let dirtyState = false;   // 올려야 할 목록 변경
   let dirtyPhoto = false;   // 올려야 할 사진 변경
+  let dirtyDiary = false;   // 올려야 할 일기 변경
   let pending = null;       // 입력 중이라 미뤄 둔 다른 기기 변경
   let choice = null;        // 처음 연결 때 두 목록이 다르면 고르게
   let lastOk = 0;
@@ -77,7 +81,7 @@
     if (r.status === 304) return { unchanged: true };
     etag = r.etag;
     const f = r.data.files || {};
-    return { state: safeParse(await fileText(f[F_STATE])), photo: safeParse(await fileText(f[F_PHOTO])) };
+    return { state: safeParse(await fileText(f[F_STATE])), photo: safeParse(await fileText(f[F_PHOTO])), diary: safeParse(await fileText(f[F_DIARY])) };
   }
 
   async function findGist() {
@@ -93,10 +97,31 @@
     return null;
   }
 
-  const files = (s, p) => ({
+  const files = (s, p, d) => ({
     ...(s ? { [F_STATE]: { content: JSON.stringify(app.get()) } } : {}),
     ...(p ? { [F_PHOTO]: { content: JSON.stringify(app.getPhoto()) } } : {}),
+    ...(d && D() ? { [F_DIARY]: { content: JSON.stringify(D().get()) } } : {}),
   });
+  const anyDirty = () => dirtyState || dirtyPhoto || dirtyDiary;
+
+  // 일기는 한 편씩 합쳐요: 양쪽에 다 있으면 더 나중에 고친 쪽, 한쪽에만 있으면 그대로 더하기
+  function mergeDiary(remote) {
+    if (!D()) return;
+    const local = D().get();
+    const rl = remote && Array.isArray(remote.entries) ? remote.entries : [];
+    const map = new Map(local.entries.map(e => [e.id, e]));
+    const editing = D().editingId();
+    let took = false;
+    for (const r of rl) {
+      const l = map.get(r.id);
+      if (!l) { map.set(r.id, r); took = true; }
+      else if (t(r) > t(l)) { if (r.id === editing) dirtyDiary = true; else { map.set(r.id, r); took = true; } }
+      else if (t(l) > t(r)) dirtyDiary = true;
+    }
+    const ids = new Set(rl.map(r => r.id));
+    if (local.entries.some(l => !ids.has(l.id))) dirtyDiary = true;
+    if (took) D().replace({ ...local, entries: [...map.values()] });
+  }
 
   /* ---------- 맞추기 ---------- */
   const t = o => (o && Number(o.updatedAt)) || 0;
@@ -113,7 +138,8 @@
       if (t(remote.photo) > t(app.getPhoto())) app.replacePhoto(remote.photo);
       else if (t(app.getPhoto()) > t(remote.photo)) dirtyPhoto = true;
     } else if (t(app.getPhoto()) > 0) dirtyPhoto = true;
-    if (dirtyState || dirtyPhoto) push(); else ok();
+    if ('diary' in remote) mergeDiary(remote.diary);
+    if (anyDirty()) push(); else ok();
   }
 
   async function start() {
@@ -126,7 +152,7 @@
       login = me.data && me.data.login ? me.data.login : '';
       const remote = await findGist();
       if (!remote) {
-        const r = await gh('/gists', { method: 'POST', body: { description: DESC, public: false, files: files(true, true) } });
+        const r = await gh('/gists', { method: 'POST', body: { description: DESC, public: false, files: files(true, true, true) } });
         gistId = r.data.id;
         store.set(GIST_KEY, gistId);
         ready = true;
@@ -157,11 +183,13 @@
     if (useRemote) {
       app.replace(remote.state);
       if (remote.photo) app.replacePhoto(remote.photo);
-      ok();
+      mergeDiary(remote.diary);
+      if (anyDirty()) push(); else ok();
       app.toast('GitHub에 있던 목록을 가져왔어요');
     } else {
       dirtyState = true;
       dirtyPhoto = true;
+      mergeDiary(remote.diary);
       push();
       app.toast('이 기기 목록으로 GitHub를 덮어썼어요');
     }
@@ -169,29 +197,31 @@
 
   async function push() {
     clearTimeout(pushTimer);
-    if (!ready || !token || !gistId || busy || (!dirtyState && !dirtyPhoto)) return;
+    if (!ready || !token || !gistId || busy || !anyDirty()) return;
     busy = true;
     const s = dirtyState;
     const p = dirtyPhoto;
-    dirtyState = dirtyPhoto = false;
+    const d = dirtyDiary;
+    dirtyState = dirtyPhoto = dirtyDiary = false;
     render('올리는 중');
     try {
-      await gh(`/gists/${gistId}`, { method: 'PATCH', body: { files: files(s, p) } });
+      await gh(`/gists/${gistId}`, { method: 'PATCH', body: { files: files(s, p, d) } });
       etag = '';
       ok();
     } catch (e) {
       if (s) dirtyState = true;
       if (p) dirtyPhoto = true;
+      if (d) dirtyDiary = true;
       onError(e);
     } finally {
       busy = false;
-      if ((dirtyState || dirtyPhoto) && !error) pushTimer = setTimeout(push, 1500);
+      if (anyDirty() && !error) pushTimer = setTimeout(push, 1500);
     }
   }
 
   async function pull() {
     if (!ready || !token || !gistId || busy || document.hidden) return;
-    if (dirtyState || dirtyPhoto) { if (error === 'offline') { error = ''; push(); } return; }
+    if (anyDirty()) { if (error === 'offline') { error = ''; push(); } return; }
     if (pending && !app.isEditing()) { app.replace(pending.state); pending = null; }
     try { merge(await readGist(true)); } catch (e) { onError(e); }
   }
@@ -216,11 +246,13 @@
   }
   app.onChange(() => { if (token) { dirtyState = true; later(); } });
   app.onPhotoChange(() => { if (token) { dirtyPhoto = true; later(); } });
+  // 일기 스크립트는 이 파일보다 먼저 읽혀요
+  if (D()) D().onChange(() => { if (token) { dirtyDiary = true; later(); } });
 
   setInterval(pull, POLL_MS);
   addEventListener('focus', pull);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
-  addEventListener('online', () => { if (error === 'offline') { error = ''; dirtyState || dirtyPhoto ? push() : pull(); } });
+  addEventListener('online', () => { if (error === 'offline') { error = ''; anyDirty() ? push() : pull(); } });
 
   /* ---------- 화면 ---------- */
   const ERR = {
@@ -279,7 +311,7 @@
     app.toast('이 기기에서 GitHub 연결을 끊었어요. 목록은 그대로 남아요');
   });
   $('#sync-reconnect').addEventListener('click', () => $('#sync-off-btn').click());
-  $('#sync-now').addEventListener('click', () => { if (error === 'auth') return; error = ''; dirtyState || dirtyPhoto ? push() : pull(); });
+  $('#sync-now').addEventListener('click', () => { if (error === 'auth') return; error = ''; anyDirty() ? push() : pull(); });
   $('#sync-choice-remote').addEventListener('click', () => decide(true));
   $('#sync-choice-local').addEventListener('click', () => decide(false));
 

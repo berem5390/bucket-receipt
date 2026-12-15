@@ -27,7 +27,45 @@
       </div>
     </header>
 
-    <section class="sec" aria-labelledby="h-list">
+    <div class="modes" role="tablist" aria-label="화면 고르기">
+      <button type="button" role="tab" data-mode="bucket" aria-selected="true">버킷리스트</button>
+      <button type="button" role="tab" data-mode="diary" aria-selected="false">일기</button>
+    </div>
+
+    <section class="sec" id="diary" data-for="diary" aria-labelledby="h-diary">
+      <div class="sec-hd">
+        <h2 id="h-diary">일기</h2>
+        <button id="d-new" type="button" class="chip">+ 새 일기</button>
+      </div>
+      <div id="d-empty" class="empty" hidden>
+        <p>아직 쓴 일기가 없어요. 오늘 있었던 일, 버킷리스트에 한 걸음 다가간 순간을 적어 보세요.</p>
+        <button id="d-empty-new" type="button" class="link">오늘 일기 쓰기</button>
+      </div>
+      <div id="d-editor" class="d-editor" hidden>
+        <div class="d-meta">
+          <button id="d-date" type="button" class="wh" aria-haspopup="dialog" aria-expanded="false"></button>
+          <select id="d-weather" aria-label="날씨"></select>
+          <select id="d-link" aria-label="관련 버킷"></select>
+        </div>
+        <input id="d-title" placeholder="제목 (비워 두면 날짜가 제목이 돼요)" maxlength="80" aria-label="제목" autocomplete="off">
+        <textarea id="d-body" placeholder="오늘은 어떤 하루였나요?" aria-label="본문"></textarea>
+        <div class="d-foot">
+          <span id="d-saved" class="d-saved" role="status"></span>
+          <button id="d-save" type="button" class="chip">저장</button>
+          <button id="d-del" type="button" class="link">이 일기 지우기</button>
+        </div>
+      </div>
+      <div id="d-list-wrap" hidden>
+        <div class="d-list-hd">
+          <h3>지난 일기 <span id="d-count"></span></h3>
+          <input id="d-search" type="search" placeholder="일기 찾기" aria-label="일기 찾기">
+        </div>
+        <ul id="d-list" class="d-list"></ul>
+        <button id="d-export" type="button" class="link">일기 전체를 글 파일(.md)로 저장</button>
+      </div>
+    </section>
+
+    <section class="sec" data-for="bucket" aria-labelledby="h-list">
       <div class="sec-hd">
         <h2 id="h-list">버킷리스트</h2>
         <span id="count" class="count"></span>
@@ -110,7 +148,7 @@
       <p id="mono-note" class="note" hidden>클래식은 감열지처럼 흑백으로 찍혀요.</p>
     </section>
 
-    <section class="sec" aria-labelledby="h-photo">
+    <section class="sec" data-for="bucket" aria-labelledby="h-photo">
       <h2 id="h-photo">사진</h2>
       <input id="photo-file" type="file" accept="image/*" class="vh" tabindex="-1" aria-hidden="true">
       <label id="drop" class="drop" for="photo-file" tabindex="0">
@@ -234,6 +272,7 @@
 <script src="js/photo.js"></script>
 <script src="js/when.js"></script>
 <script src="js/app.js"></script>
+<script src="js/diary.js"></script>
 <script src="js/sync.js"></script>
 </body>
 </html>

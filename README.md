@@ -37,6 +37,7 @@ css/receipts.css    영수증 디자인 5종 (.t-classic, .t-cafe, .t-color, .t-
 js/receipts.js      영수증을 그리는 함수들 (TEMPLATES)
 js/photo.js         사진 줄이기, 모양 자르기, 흑백/도트 효과
 js/when.js          '언제' 달력 (하루/주간/월/연도)
+js/diary.js         일기 (쓰기, 목록, 저장, .md 내보내기)
 js/sync.js          GitHub(Gist) 동기화, 휴대폰 연결 QR
 manifest.webmanifest, icons/   홈 화면·앱으로 설치할 때 쓰는 이름과 아이콘
 js/app.js           목록 편집, 색, 사진, 저장, 이미지 저장
@@ -53,6 +54,18 @@ js/app.js           목록 편집, 색, 사진, 저장, 이미지 저장
 - **처음 예시 목록**: `js/app.js` 의 `SAMPLE` 배열.
 - **글꼴**: `index.html` 의 Google Fonts 링크와 `css/receipts.css` 의 `font` 값.
 
+## 일기
+
+맨 위 **일기** 탭에서 날짜별로 글을 적어요. 오른쪽에는 지금 고른 디자인으로 일기 영수증이 찍혀요.
+
+- **+ 새 일기**: 오늘 날짜로 새 일기. 날짜는 달력으로 바꿀 수 있어요.
+- 날씨, 관련 버킷(버킷리스트 항목)을 고를 수 있어요. 버킷 항목 ⋯ 메뉴의 **이 버킷으로 일기 쓰기** 로도 시작돼요.
+- 쓰는 대로 자동 저장돼요. **저장** 버튼으로 바로 저장할 수도 있어요.
+- 지난 일기는 달별로 모여 있고, 찾기 칸으로 글을 찾아요. 지운 일기는 알림에서 되돌릴 수 있어요.
+- **일기 전체를 글 파일(.md)로 저장** 하면 메모장이나 노션에서도 읽을 수 있어요.
+- GitHub에 연결돼 있으면 일기도 같이 맞춰져요. 휴대폰과 컴퓨터에서 따로 쓴 일기가 모두 남아요.
+- 코드: `js/diary.js`, 일기 영수증 디자인은 `js/receipts.js` 의 `DIARY`.
+
 ## 휴대폰과 맞추기 (GitHub)
 
 목록을 내 GitHub의 **비공개 Gist** 에 저장해서 컴퓨터와 휴대폰이 같은 목록을 써요.
@@ -68,7 +81,7 @@ js/app.js           목록 편집, 색, 사진, 저장, 이미지 저장
 - 처음 연결하는 기기에 이미 다른 목록이 있으면 어느 쪽을 쓸지 물어봐요.
 - 열쇠는 그 브라우저에만 저장돼요. QR·링크에도 열쇠가 들어 있으니 남에게 보내지 마세요.
   열쇠가 새면 GitHub → Settings → Developer settings → Personal access tokens 에서 지우고 새로 만드세요.
-- 코드: `js/sync.js` (Gist 안의 `bucket-receipt.json`, `bucket-receipt-photo.json` 두 파일).
+- 코드: `js/sync.js` (Gist 안의 `bucket-receipt.json`, `bucket-receipt-photo.json`, `bucket-receipt-diary.json` 세 파일).
 
 ## 인터넷에 올리기
 

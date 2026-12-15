@@ -253,5 +253,120 @@
     el.innerHTML = t.render(summarize(state, groups, photoUrl));
   }
 
-  window.Receipts = { TEMPLATES, render, esc, tint };
+  /* ---------- 일기 영수증 ---------- */
+  // entry = { date:'2026.12.15', title, body, weather }, link = 버킷 항목 또는 null, no = 몇 번째 일기
+  const DOW = '일월화수목금토';
+  function diaryData(state, e, link, no) {
+    const m = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(e.date || '');
+    const dt = m ? new Date(+m[1], m[2] - 1, +m[3]) : new Date();
+    const dateDot = `${dt.getFullYear()}.${pad(dt.getMonth() + 1)}.${pad(dt.getDate())}`;
+    return {
+      title: esc(e.title) || `${dt.getMonth() + 1}월 ${dt.getDate()}일의 일기`,
+      date: `${dateDot} (${DOW[dt.getDay()]})`,
+      dateDot,
+      weather: esc(e.weather),
+      body: e.body && e.body.trim() ? esc(e.body.replace(/\s+$/, '')) : '<span class="dph">여기에 적은 글이 이 영수증에 그대로 찍혀요.</span>',
+      name: esc(state.name),
+      msg: esc(state.msg),
+      no: String(no || 1).padStart(3, '0'),
+      link: link ? { text: esc(link.text), when: esc(link.when), done: !!link.done } : null,
+      bar: barcode(hash(String(e.id || '') + dateDot)),
+    };
+  }
+  const linkMark = l => (l.done ? CHECK : '<i class="box"></i>');
+
+  const DIARY = {
+    classic: d => `
+      ${edge('scallop', 'top')}
+      <div class="sheet">
+        <h2 class="ttl">${d.title}</h2>
+        <p class="c">${d.date}</p>
+        <p class="stars">${'<i>*</i>'.repeat(19)}</p>
+        ${row('Diary No.', `#${d.no}`)}
+        ${d.weather ? row('Weather', d.weather) : ''}
+        ${d.name ? row('Writer', d.name) : ''}
+        <p class="stars">${'<i>*</i>'.repeat(19)}</p>
+        <div class="dbody">${d.body}</div>
+        ${d.link ? `<p class="stars">${'<i>*</i>'.repeat(19)}</p><div class="dlink"><span class="dl-lbl">Bucket</span><span class="dl-it">${linkMark(d.link)}${d.link.text}</span>${d.link.when ? `<span class="dl-w">${d.link.when}</span>` : ''}</div>` : ''}
+        <p class="stars">${'<i>*</i>'.repeat(19)}</p>
+        ${d.msg ? `<p class="c msg">${d.msg}</p>` : ''}
+        <p class="c thanks">SEE YOU TOMORROW</p>
+        ${d.bar.svg}
+      </div>
+      ${edge('scallop', 'bot')}`,
+    cafe: d => `
+      <div class="sheet">
+        <h2 class="ttl">${d.title}</h2>
+        <p class="sub">${d.dateDot}</p>
+        <div class="meta">
+          ${row('Day', d.date)}
+          ${d.weather ? row('Weather', d.weather) : ''}
+          ${d.name ? row('Writer', d.name) : ''}
+          ${row('Diary No.', d.no)}
+        </div>
+        <hr>
+        <div class="dbody">${d.body}</div>
+        ${d.link ? `<hr><div class="it">${row(`<b>${d.link.text}</b>`, d.link.when)}<p class="st${d.link.done ? ' on' : ''}">${d.link.done ? `${CHECK}달성` : '도전 중'} 버킷</p></div>` : ''}
+        <hr>
+        <p class="c bye">${d.msg || 'Thank you'}</p>
+      </div>`,
+    color: d => `
+      ${edge('zig', 'top')}
+      <div class="sheet">
+        <div class="hd"><div><h2 class="ttl">${d.title}</h2><p class="sub">DIARY No.${d.no}</p></div>${FLAG}</div>
+        <hr>
+        ${row('DATE', d.date)}
+        ${d.weather ? row('WEATHER', d.weather) : ''}
+        ${d.name ? row('WRITER', d.name) : ''}
+        <hr>
+        <div class="dbody">${d.body}</div>
+        ${d.link ? `<hr><div class="dlink"><span class="dl-lbl">BUCKET</span><span class="dl-it">${linkMark(d.link)}${d.link.text}</span>${d.link.when ? `<span class="dl-w">${d.link.when}</span>` : ''}</div>` : ''}
+        <div class="band"><span>TODAY</span><span>${d.dateDot.slice(5)}</span></div>
+        ${d.msg ? `<p class="c msg">${d.msg}</p>` : ''}
+        <p class="c thx">SEE YOU TOMORROW!</p>
+      </div>
+      ${edge('zig', 'bot')}`,
+    table: d => `
+      <div class="sheet">
+        <div class="strip" aria-hidden="true"><span>${'DIARY&nbsp;&nbsp;&nbsp;&nbsp;'.repeat(16)}</span></div>
+        <div class="body">
+          <div class="logo"><h2 class="ttl">${d.title}</h2><p>${d.date}</p></div>
+          <p class="hello">Diary No. ${d.no}</p>
+          <div class="tb kv">
+            ${d.weather ? `<div class="tr"><span>날씨</span><span>${d.weather}</span></div>` : ''}
+            ${d.link ? `<div class="tr"><span>버킷</span><span>${d.link.text}${d.link.done ? ' <b class="pill on">done</b>' : ' <b class="pill">todo</b>'}</span></div>` : ''}
+            <div class="tr total"><span>TODAY</span><span>${d.dateDot}</span></div>
+          </div>
+          <div class="dbody">${d.body}</div>
+          ${d.msg ? `<p class="foot">${d.msg}</p>` : ''}
+          ${d.name ? `<p class="from">From. ${d.name}</p>` : ''}
+        </div>
+      </div>`,
+    photo: d => `
+      <div class="sheet">
+        <div class="top">
+          <p class="who"><span class="u">${d.title}</span>${d.name ? `<br><span class="u">${d.name}</span>님의 일기` : '<br>일기'}</p>
+          <p class="dt">${d.dateDot}</p>
+        </div>
+        <div class="dbody">${d.body}</div>
+        <div class="sum">
+          ${row('요일', d.date.slice(-2, -1) + '요일')}
+          ${d.weather ? row('날씨', d.weather) : ''}
+          ${d.link ? row('버킷', `${d.link.done ? '이룸' : '도전 중'}`) : ''}
+          ${row('일기', `No.${d.no}`)}
+        </div>
+        ${d.link ? `<p class="lead">${d.link.text}</p>` : ''}
+        ${d.msg ? `<p class="bye">${d.msg}</p>` : ''}
+      </div>`,
+  };
+
+  function renderDiary(el, state, entry, link, no) {
+    const tpl = state.template in DIARY ? state.template : 'color';
+    el.className = `rcpt t-${tpl} diary`;
+    el.style.setProperty('--acc', state.accent || '#e8590c');
+    el.style.setProperty('--tint', tint(state.accent));
+    el.innerHTML = DIARY[tpl](diaryData(state, entry, link, no));
+  }
+
+  window.Receipts = { TEMPLATES, render, renderDiary, esc, tint };
 })();
